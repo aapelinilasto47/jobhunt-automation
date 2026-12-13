@@ -26,7 +26,7 @@ Automaattinen työnhakuputki, joka hakee työpaikkailmoituksia Duunitorista, arv
 Kloonaa repositorio koneellesi, siirry projektin juurikansioon ja luo sekä aktivoi Pythonin virtuaaliympäristö (`.venv`).
 
 ```bash
-git clone <taman-repon-url>
+git clone https://github.com/aapelinilasto47/jobhunt-automation
 cd job-hunt-automator
 
 python -m venv .venv
