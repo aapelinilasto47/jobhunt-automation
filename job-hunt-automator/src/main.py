@@ -12,9 +12,6 @@ from scraper import scrape_job_page
 from analyzer import analyze_job, generate_cover_letter
 from notifier import send_discord_notification
 
-SEEN_FILE = Path("data/seen_jobs.json")
-BACKUP_FILE = Path("data/scraped_leads.json")
-
 # JOS ET OLE AAPELI, VOIT MUOKATA ARVOJA MIELUISAMMIKSI
 MIN_SCORE_TO_NOTIFY = 6
 MIN_SCORE_FOR_DRAFT = 8

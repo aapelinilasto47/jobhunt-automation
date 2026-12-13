@@ -26,12 +26,12 @@ class JobEvaluation(BaseModel):
     company_summary: str = Field(
         description="1-2 lausetta: Millainen yritys on kyseessä ja mikä on sen toimiala."
     )
-    # TODO 1: Täydennä kolmen list[str]-kentän Field-kuvaukset (esim. description="3-5 tärkeintä kovaa vaatimusta ilmoituksesta"):
+
     hard_requirements: list[str] = Field(
         description="3-5 tärkeintä kovaa vaatimusta ilmoituksesta"
     )
     selling_points: list[str] = Field(
-        description="2-3 konkreettista kulmaa, miten Aapelin oma tausta (esim. AI-koodin auditointi, Playwright, asiakaspalvelu) vastaa ilmoituksen tarpeisiin."
+        description="2-3 konkreettista kulmaa, miten hakijan oma tausta (esim. AI-koodin auditointi, Playwright, asiakaspalvelu) vastaa ilmoituksen tarpeisiin."
     )
     red_flags: list[str] = Field(
         description="0-3 mahdollista estettä tai riskiä (esim. vaadittu pitkä kokemus, turvallisuusselvitys, vieras teknologiapino tai huono sijainti). Palauta tyhjä lista, jos esteitä ei ole."
@@ -98,7 +98,7 @@ def generate_cover_letter(title: str, job_text: str, evaluation: JobEvaluation) 
 
 TYÖPAIKAN OTSIKKO: {title}
 ROOLITYYPPI: {evaluation.role_type}
-KESKEISET VAHVUUDET TÄHÄN TEHTÄVÄÄN: {', '.join(evaluation.key_matches)}
+KESKEISET VAHVUUDET TÄHÄN TEHTÄVÄÄN: {', '.join(evaluation.selling_points)}
 
 TYÖPAIKKAILMOITUKSEN TEKSTI:
 {job_text[:6000]}

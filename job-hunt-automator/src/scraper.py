@@ -21,8 +21,6 @@ def scrape_job_page(browser: Browser, url: str) -> str:
             }
         """)
 
-        # TODO 1: Etsi <main>-elementti, ja jos sitä ei löydy, ota <body>
-        # Vinkki: page.query_selector("main") or page.query_selector("body")
         content_element = (
             page.query_selector(".description-box")
             or page.query_selector(".description--jobentry")
@@ -30,7 +28,6 @@ def scrape_job_page(browser: Browser, url: str) -> str:
             or page.query_selector("body")
         )
 
-        # TODO 2: Lue teksti (.inner_text()), jos content_element on olemassa, muuten ""
         raw_text = content_element.inner_text() if content_element else ""
 
         cleaned_lines = [line.strip() for line in raw_text.splitlines() if line.strip()]
@@ -40,12 +37,12 @@ def scrape_job_page(browser: Browser, url: str) -> str:
         print(f"Sivun lataus aikakatkesi: {url}")
         return ""
     finally:
-        # TODO 3: Sulje context
+
         context.close()
 
 
 if __name__ == "__main__":
-    # Voit vaihtaa tähän jonkin äsken löytämistäsi Duunitori-osoitteista
+
     test_url = "https://duunitori.fi/tyopaikat/tyo/supplier-development-engineer-swsar-20697735"
     with sync_playwright() as p:
         browser = p.chromium.launch(headless=True)

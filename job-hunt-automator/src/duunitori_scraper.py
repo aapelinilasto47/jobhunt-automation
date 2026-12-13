@@ -78,5 +78,5 @@ if __name__ == "__main__":
     save_leads_backup(found_leads)
 
     print(f"Löydettiin {len(found_leads)} uniikkia ilmoitusta:")
-    for lead in found_leads[380:]:
+    for lead in found_leads[:10]:
         print(f"- {lead.title}: {lead.url}")
