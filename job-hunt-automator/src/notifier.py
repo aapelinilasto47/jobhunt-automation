@@ -7,13 +7,11 @@ from analyzer import JobEvaluation
 def send_discord_notification(
     job_title: str, url: str, evaluation: JobEvaluation
 ) -> None:
-    # TODO 1: Lue DISCORD_WEBHOOK_URL ympäristömuuttujista (os.environ["DISCORD_WEBHOOK_URL"])
+    # JOS ET OLE AAPELI, KÄYTÄ OMAA DISCORDIN WEBHOOKIA
     webhook_url = os.environ["DISCORD_WEBHOOK_URL"]
 
-    # TODO 2: Valitse kortin väri (vihreä 0x2ECC71 jos match_score >= 8, muuten sininen 0x3498DB)
     color = 0x2ECC71 if evaluation.match_score >= 8 else 0x3498DB
 
-    # Muotoillaan listat siisteiksi ranskalaisiksi viivoiksi Discordia varten
     requirements_text = (
         "\n".join(f"• {req}" for req in evaluation.hard_requirements) or "Ei eritelty"
     )
@@ -48,10 +46,8 @@ def send_discord_notification(
         ],
     }
 
-    # TODO 3: Lähetä HTTP POST -pyyntö webhook_url-osoitteeseen (parametri json={"embeds": [embed]}, timeout=10)
     response = requests.post(webhook_url, json={"embeds": [embed]}, timeout=10)
 
-    # TODO 4: Tarkista, että pyyntö onnistui (kutsu response.raise_for_status())
     response.raise_for_status()
 
 

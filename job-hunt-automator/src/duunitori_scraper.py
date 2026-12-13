@@ -13,6 +13,7 @@ class JobLead:
     url: str
 
 
+# JOS ET OLE AAPELI, KÄYTÄ OMAA HAKUVAHTIA
 BASE_SEARCH_URL = (
     "https://duunitori.fi/tyopaikat"
     "?haku=data+analysis+and+management+%28ala%29%3Bohjelmointi+ja+ohjelmistokehitys+%28ala%29"

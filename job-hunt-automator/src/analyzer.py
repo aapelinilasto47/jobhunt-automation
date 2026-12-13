@@ -38,6 +38,8 @@ class JobEvaluation(BaseModel):
     )
 
 
+# JOS ET OLE AAPELI, KIRJOITA OMAT PROMPTIT!
+
 SYSTEM_PROMPT = """
 Olet rekrytointi- ja ura-analyytikko, joka arvioi työpaikkailmoituksia Aapeli Nilastolle.
 
@@ -73,10 +75,54 @@ VASTAUSOHJEET:
 - Ole rehellinen, konkreettinen ja tiivis. Perusta analyysi vain ilmoitustekstissä kerrottuihin tietoihin.
 """
 
+COVER_LETTER_PROMPT = """
+Kirjoita selkeä, luonteva ja vakuuttava työhakemusluonnos suomeksi (tai englanniksi, jos ilmoitus on englanniksi) hakijan puolesta.
+
+HAKIJAN TAUSTA:
+- Valmistunut IT-tradenomi (Laurea AMK, arvosana 4.41/5, opinnäytetyö tekoälyavusteisesta laadunvarmistuksesta ja testauksesta arvosanalla 5/5).
+- Kokemus: Software QA Trainee (Playwright, Python, TypeScript, Vitest, CI/CD, OWASP-tietoturvatestaus), IT-tukitehtävät (Keuda) sekä monipuolinen asiakaspalvelu- ja myymäläkokemus (Tokmanni).
+- Vahvuudet: Käytännönläheinen ongelmanratkaisu, testiautomaatio, full-stack-kehitys (React, Node.js, Django, SQL) ja selkeä viestintä.
+
+SÄÄNNÖT:
+- Pidä pituus napakkana (noin 200–300 sanaa, 3–4 kappaletta).
+- Yhdistä hakijan konkreettiset näytöt suoraan ilmoituksen tärkeimpiin vaatimuksiin.
+- Vältä kliseitä ja tekoälymäisiä ylisanoja ("innostunut tiimipelaaja", "dynaaminen"); kirjoita asiallisesti, maanläheisesti ja suoraan asiaan.
+- Älä keksi kokemusta tai taitoja, joita hakijalla ei ole.
+"""
+
+
+def generate_cover_letter(title: str, job_text: str, evaluation: JobEvaluation) -> str:
+    client = genai.Client(api_key=os.environ["GEMINI_API_KEY"])
+    prompt = f"""
+{COVER_LETTER_PROMPT}
+
+TYÖPAIKAN OTSIKKO: {title}
+ROOLITYYPPI: {evaluation.role_type}
+KESKEISET VAHVUUDET TÄHÄN TEHTÄVÄÄN: {', '.join(evaluation.key_matches)}
+
+TYÖPAIKKAILMOITUKSEN TEKSTI:
+{job_text[:6000]}
+"""
+    # Käytetään samaa FALLBACK_MODELS-listaa kuin analyze_job-funktiossa
+    last_error = None
+    for model_name in MODELS_TO_TRY:
+        try:
+            response = client.models.generate_content(
+                model=model_name,
+                contents=prompt,
+            )
+            return response.text.strip()
+        except APIError as e:
+            last_error = e
+            if e.code in (429, 503):
+                time.sleep(2)
+                continue
+            raise
+    raise last_error
+
 
 def analyze_job(job_title: str, job_text: str) -> JobEvaluation:
-    # TODO 2: Alusta Gemini-asiakas lukemalla GEMINI_API_KEY ympäristömuuttujista
-    # Vinkki: genai.Client(api_key=os.environ["GEMINI_API_KEY"])
+    # JOS ET OLE AAPELI, TARVITSET OMAN GEMINI API AVAIMEN
     client = genai.Client(api_key=os.environ["GEMINI_API_KEY"])
 
     prompt = f"Arvioi seuraava työpaikkailmoitus:\n\nOTSIKKO: {job_title}\n\nILMOITUSTEKSTI:\n{job_text}"
