@@ -1,4 +1,4 @@
-# Job Hunt Automator 🎯
+# Job Hunter 🎯
 
 Automaattinen työnhakuputki, joka hakee työpaikkailmoituksia Duunitorista, arvioi niiden sopivuuden hakijan profiiliin **Google Gemini API:n** avulla, lähettää parhaat osumat pistejärjestyksessä **Discordiin** ja luo huippuosumille räätälöidyt hakemusluonnokset.
 
