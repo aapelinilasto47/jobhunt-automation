@@ -7,14 +7,19 @@ from analyzer import JobEvaluation
 def send_discord_notification(
     job_title: str, url: str, evaluation: JobEvaluation
 ) -> None:
-    # JOS ET OLE AAPELI, KÄYTÄ OMAA DISCORDIN WEBHOOKIA
     webhook_url = os.environ["DISCORD_WEBHOOK_URL"]
 
     color = 0x2ECC71 if evaluation.match_score >= 8 else 0x3498DB
 
-    requirements_text = (
-        "\n".join(f"• {req}" for req in evaluation.hard_requirements) or "Ei eritelty"
+    # Näytetään päällimmäisenä vain yksi ydinpointti
+    top_match = (
+        evaluation.selling_points[0]
+        if evaluation.selling_points
+        else "Sopii profiiliisi."
     )
+
+    # Kootaan tarkemmat tiedot klikattavan spoiler-laatikon sisälle
+    requirements_text = "\n".join(f"• {req}" for req in evaluation.hard_requirements)
     selling_points_text = "\n".join(f"• {sp}" for sp in evaluation.selling_points)
     red_flags_text = (
         "\n".join(f"⚠️ {rf}" for rf in evaluation.red_flags)
@@ -22,32 +27,24 @@ def send_discord_notification(
         else "Ei merkittäviä esteitä"
     )
 
+    hidden_details = (
+        f"||**🛠️ Vaatimukset:**\n{requirements_text}\n\n"
+        f"**🎯 Kaikki myyntivaltit:**\n{selling_points_text}\n\n"
+        f"**🚩 Huomioitavaa:**\n{red_flags_text}||"
+    )
+
     embed = {
         "title": f"[{evaluation.match_score}/10] {job_title}",
         "url": url,
         "color": color,
-        "description": f"**Rooli:** {evaluation.role_type}\n**Yritys:** {evaluation.company_summary}",
-        "fields": [
-            {
-                "name": "🛠️ Keskeiset vaatimukset",
-                "value": requirements_text[:1024],
-                "inline": False,
-            },
-            {
-                "name": "🎯 Sinun myyntivalttisi",
-                "value": selling_points_text[:1024],
-                "inline": False,
-            },
-            {
-                "name": "🚩 Huomioitavaa",
-                "value": red_flags_text[:1024],
-                "inline": False,
-            },
-        ],
+        "description": (
+            f"**{evaluation.role_type}** — {evaluation.company_summary}\n\n"
+            f"💡 **Miksi sopii:** {top_match}\n\n"
+            f"🔍 *Klikkaa alta lisätiedot auki:*\n{hidden_details[:3500]}"
+        ),
     }
 
     response = requests.post(webhook_url, json={"embeds": [embed]}, timeout=10)
-
     response.raise_for_status()
 
 
