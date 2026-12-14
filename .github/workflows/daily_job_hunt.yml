@@ -1,0 +1,52 @@
+name: Daily Job Hunt
+
+on:
+  schedule:
+    # Ajaa joka päivä klo 12:00 Suomen aikaa (10:00 UTC)
+    - cron: "0 10 * * *"
+  workflow_dispatch: # Saa ajettua myös manuaalisesti napista
+
+jobs:
+  run-job-hunter:
+    runs-on: ubuntu-latest
+    # Siirrytään alikansioon, missä varsinainen koodisi on
+    defaults:
+      run:
+        working-directory: job-hunt-automator
+
+    steps:
+      - name: Hae koodi
+        uses: actions/checkout@v4
+
+      - name: Asenna Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Muista aiemmin nähdyt paikat
+        uses: actions/cache@v4
+        with:
+          path: job-hunt-automator/data/seen_jobs.json
+          key: seen-jobs-${{ github.run_id }}
+          restore-keys: |
+            seen-jobs-
+
+      - name: Asenna kirjastot ja selain
+        run: |
+          pip install -r requirements.txt
+          playwright install chromium
+          playwright install-deps chromium
+
+      - name: Aja työnhakubotti
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+        run: python -m src.main
+
+      - name: Tallenna hakemusluonnokset vain sinulle
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: hakemusluonnokset-${{ github.run_number }}
+          path: job-hunt-automator/data/drafts/
+          if-no-files-found: ignore
