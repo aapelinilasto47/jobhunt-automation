@@ -42,11 +42,3 @@ jobs:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
         run: python -m src.main
-
-      - name: Tallenna hakemusluonnokset vain sinulle
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: hakemusluonnokset-${{ github.run_number }}
-          path: job-hunt-automator/data/drafts/
-          if-no-files-found: ignore

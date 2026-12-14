@@ -36,6 +36,15 @@ class JobEvaluation(BaseModel):
     red_flags: list[str] = Field(
         description="0-3 mahdollista estettä tai riskiä (esim. vaadittu pitkä kokemus, turvallisuusselvitys, vieras teknologiapino tai huono sijainti). Palauta tyhjä lista, jos esteitä ei ole."
     )
+    application_tips: list[str] = Field(
+        default_factory=list,
+        description=(
+            "Jos match_score on 8–10, anna 3 perusteellista ja konkreettista vinkkiä (2–3 virkettä per vinkki) "
+            "hakemuskirjeen kirjoittamiseen: mitä teknologioita, projekteja, opinnäytetyötä tai "
+            "työkokemusta hakijan kannattaa nostaa esiin ja miten ne kytketään tämän yrityksen tarpeisiin. "
+            "Jos match_score < 8, palauta tyhjä lista."
+        ),
+    )
 
 
 # JOS ET OLE AAPELI, KIRJOITA OMAT PROMPTIT!
@@ -73,52 +82,8 @@ VASTAUSOHJEET:
 - Nosta selling_points-listassa esiin täsmälliset näytöt (esim. Flyton QA/Playwright/OWASP, Python & omat projektit, Keudan IT-tuki tai kuukauden asiakaspalvelija -palkinto) suhteessa ilmoituksen tarpeisiin.
 - Merkitse red_flags-listaan mahdolliset riskit (esim. vieras teknologia, määräaikaisuus, kielivaatimus).
 - Ole rehellinen, konkreettinen ja tiivis. Perusta analyysi vain ilmoitustekstissä kerrottuihin tietoihin.
+- Jos match_score on 8–10, täytä application_tips-listaan 3 syvällistä ja käytännönläheistä vinkkiä hakemuskirjeeseen (2–3 virkettä per vinkki), jotka kytkevät ilmoituksen vaatimukset suoraan Aapelin näyttöihin ja neuvovat, millä kulmalla hakemus kannattaa kirjoittaa. Älä kirjoita valmista hakemuskirjettä. Jos match_score < 8, jätä lista tyhjäksi.
 """
-
-COVER_LETTER_PROMPT = """
-Kirjoita selkeä, luonteva ja vakuuttava työhakemusluonnos suomeksi (tai englanniksi, jos ilmoitus on englanniksi) hakijan puolesta.
-
-HAKIJAN TAUSTA:
-- Valmistunut IT-tradenomi (Laurea AMK, arvosana 4.41/5, opinnäytetyö tekoälyavusteisesta laadunvarmistuksesta ja testauksesta arvosanalla 5/5).
-- Kokemus: Software QA Trainee (Playwright, Python, TypeScript, Vitest, CI/CD, OWASP-tietoturvatestaus), IT-tukitehtävät (Keuda) sekä monipuolinen asiakaspalvelu- ja myymäläkokemus (Tokmanni).
-- Vahvuudet: Käytännönläheinen ongelmanratkaisu, testiautomaatio, full-stack-kehitys (React, Node.js, Django, SQL) ja selkeä viestintä.
-
-SÄÄNNÖT:
-- Pidä pituus napakkana (noin 200–300 sanaa, 3–4 kappaletta).
-- Yhdistä hakijan konkreettiset näytöt suoraan ilmoituksen tärkeimpiin vaatimuksiin.
-- Vältä kliseitä ja tekoälymäisiä ylisanoja ("innostunut tiimipelaaja", "dynaaminen"); kirjoita asiallisesti, maanläheisesti ja suoraan asiaan.
-- Älä keksi kokemusta tai taitoja, joita hakijalla ei ole.
-"""
-
-
-def generate_cover_letter(title: str, job_text: str, evaluation: JobEvaluation) -> str:
-    client = genai.Client(api_key=os.environ["GEMINI_API_KEY"])
-    prompt = f"""
-{COVER_LETTER_PROMPT}
-
-TYÖPAIKAN OTSIKKO: {title}
-ROOLITYYPPI: {evaluation.role_type}
-KESKEISET VAHVUUDET TÄHÄN TEHTÄVÄÄN: {', '.join(evaluation.selling_points)}
-
-TYÖPAIKKAILMOITUKSEN TEKSTI:
-{job_text[:6000]}
-"""
-    # Käytetään samaa FALLBACK_MODELS-listaa kuin analyze_job-funktiossa
-    last_error = None
-    for model_name in MODELS_TO_TRY:
-        try:
-            response = client.models.generate_content(
-                model=model_name,
-                contents=prompt,
-            )
-            return response.text.strip()
-        except APIError as e:
-            last_error = e
-            if e.code in (429, 503):
-                time.sleep(2)
-                continue
-            raise
-    raise last_error
 
 
 def analyze_job(job_title: str, job_text: str) -> JobEvaluation:
