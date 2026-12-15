@@ -39,6 +39,7 @@ jobs:
 
       - name: Aja työnhakubotti
         env:
+          PYTHONPATH: src
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
         run: python -m src.main
