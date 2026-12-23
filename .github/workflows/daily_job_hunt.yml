@@ -2,14 +2,14 @@ name: Daily Job Hunt
 
 on:
   schedule:
-    # Ajaa joka päivä klo 12:00 Suomen aikaa (10:00 UTC)
-    - cron: "0 10 * * *"
-  workflow_dispatch: # Saa ajettua myös manuaalisesti napista
+    # Ajaa joka päivä n. klo 12:17 Suomen aikaa (10:17 UTC)
+    - cron: "17 10 * * *"
+  workflow_dispatch:
 
 jobs:
   run-job-hunter:
     runs-on: ubuntu-latest
-    # Siirrytään alikansioon, missä varsinainen koodisi on
+    timeout-minutes: 15
     defaults:
       run:
         working-directory: job-hunt-automator
@@ -39,7 +39,7 @@ jobs:
 
       - name: Aja työnhakubotti
         env:
-          PYTHONPATH: src
+          PYTHONPATH: .
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
         run: python -m src.main

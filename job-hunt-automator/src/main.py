@@ -7,10 +7,11 @@ from google.genai.errors import APIError
 
 from duunitori_scraper import JobLead, collect_job_links
 from scraper import scrape_job_page
-from analyzer import analyze_job
+from analyzer import analyze_job, quick_score_jobs
 from notifier import send_discord_notification
 
 # JOS ET OLE AAPELI, VOIT MUOKATA ARVOJA MIELUISAMMIKSI
+MIN_QUICK_SCORE = 6
 MIN_SCORE_TO_NOTIFY = 6
 DAILY_BATCH_LIMIT = 25
 
@@ -35,6 +36,7 @@ def run() -> None:
     load_dotenv()
     seen = load_seen_jobs()
     matches_to_send = []  # Kerätään osumat talteen, jotta voidaan järjestää ne
+    scraped_batch: list[dict] = []
 
     with sync_playwright() as p:
         browser = p.chromium.launch(headless=True)
@@ -59,30 +61,78 @@ def run() -> None:
                 f"Tutkitaan tämän päivän erä: {len(batch)} / {len(new_leads)} jäljellä olevasta."
             )
 
-            for lead in batch:
-                print(f"Tutkitaan: {lead.title}...")
+            # 3. Vaihe 1: Haetaan kaikkien ilmoitusten tekstit talteen
+            for idx, lead in enumerate(batch):
+                print(f"Haetaan teksti ({idx + 1}/{len(batch)}): {lead.title}...")
                 job_text = scrape_job_page(browser, lead.url)
                 if not job_text:
                     continue
-
-                try:
-                    evaluation = analyze_job(lead.title, job_text)
-                    time.sleep(3)
-                except APIError as e:
-                    print(f" -> API-virhe ({e.code}), ohitetaan tältä erää.")
-                    continue
-
-                seen.add(lead.url)
-                print(
-                    f" -> Pisteet: {evaluation.match_score}/10 ({evaluation.role_type})"
+                scraped_batch.append(
+                    {
+                        "id": str(idx),
+                        "lead": lead,
+                        "text": job_text,
+                    }
                 )
-
-                if evaluation.match_score >= MIN_SCORE_TO_NOTIFY:
-                    matches_to_send.append((lead, evaluation))
-
         finally:
             browser.close()
-            save_seen_jobs(seen)
+
+    if not scraped_batch:
+        print("\nEi haettavia ilmoitustekstejä.")
+        save_seen_jobs(seen)
+        print("Päivän ajo valmis!")
+        return
+
+    # 4. Vaihe 2: Nopea batch-esiseulonta yhdellä API-kutsulla
+    print(f"\nEsiseulotaan {len(scraped_batch)} ilmoitusta yhdellä batch-kutsulla...")
+    try:
+        quick_input = [
+            {
+                "id": item["id"],
+                "title": item["lead"].title,
+                "snippet": item["text"],
+            }
+            for item in scraped_batch
+        ]
+        quick_scores = quick_score_jobs(quick_input)
+    except APIError as e:
+        print(f" -> Batch-esiseulonnan API-virhe ({e.code}), ohitetaan tältä erää.")
+        save_seen_jobs(seen)
+        return
+
+    candidates = []
+    for item in scraped_batch:
+        lead = item["lead"]
+        score = quick_scores.get(item["id"], MIN_QUICK_SCORE)
+        if score >= MIN_QUICK_SCORE:
+            print(f" [HYVÄKSYTTY {score}/10] {lead.title}")
+            candidates.append(item)
+        else:
+            print(f" [OHITETTU {score}/10] {lead.title}")
+            seen.add(lead.url)
+
+    # 5. Vaihe 3: Tarkempi analyysi vain esiseulonnan läpäisseille
+    print(f"\nTehdään tarkempi analyysi {len(candidates)} ilmoitukselle...")
+    try:
+        for item in candidates:
+            lead = item["lead"]
+            job_text = item["text"]
+            print(f"Analysoidaan tarkemmin: {lead.title}...")
+
+            try:
+                evaluation = analyze_job(lead.title, job_text)
+                time.sleep(2)
+            except APIError as e:
+                print(f" -> API-virhe ({e.code}), ohitetaan tältä erää.")
+                continue
+
+            seen.add(lead.url)
+            print(f" -> Pisteet: {evaluation.match_score}/10 ({evaluation.role_type})")
+
+            if evaluation.match_score >= MIN_SCORE_TO_NOTIFY:
+                matches_to_send.append((lead, evaluation))
+    finally:
+        save_seen_jobs(seen)
 
     # Järjestetään osumat parhaista pisteistä alaspäin (esim. 10/10 -> 9/10 -> 7/10)
     matches_to_send.sort(key=lambda item: item[1].match_score, reverse=True)
