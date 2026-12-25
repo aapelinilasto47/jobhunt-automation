@@ -17,7 +17,6 @@ DAILY_BATCH_LIMIT = 25
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 SEEN_FILE = PROJECT_ROOT / "data" / "seen_jobs.json"
-BACKUP_FILE = PROJECT_ROOT / "data" / "scraped_leads.json"
 
 
 def load_seen_jobs() -> set[str]:
@@ -41,19 +40,8 @@ def run() -> None:
     with sync_playwright() as p:
         browser = p.chromium.launch(headless=True)
         try:
-            # 1. Katsotaan ensin, onko varmuuskopiossa vielä tutkimattomia
-            leads: list[JobLead] = []
-            if BACKUP_FILE.exists():
-                raw_backup = json.loads(BACKUP_FILE.read_text(encoding="utf-8"))
-                backup_leads = [JobLead(**item) for item in raw_backup]
-                unseen_backup = [l for l in backup_leads if l.url not in seen]
-                if unseen_backup:
-                    print(f"Varmuuskopiossa jäljellä {len(unseen_backup)} ilmoitusta.")
-                    leads = unseen_backup
 
-            # 2. Jos varmuuskopio on tyhjä tai kaikki on käyty läpi, haetaan tuoreet Duunitorista
-            if not leads:
-                leads = collect_job_links(browser)
+            leads = collect_job_links(browser)
 
             new_leads = [lead for lead in leads if lead.url not in seen]
             batch = new_leads[:DAILY_BATCH_LIMIT]
